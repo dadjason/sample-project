@@ -60,13 +60,14 @@ public sealed class TodoStore
     {
         lock (_gate)
         {
+            Todo? parent = null;
             if (parentId is { } parentIdValue)
             {
                 // Both failures surface as 404 from the endpoint. If distinguishing
                 // them becomes important, the "parent is itself a child" case could
                 // return 409 Conflict, 422 Unprocessable Content, or 400 Bad Request
                 // instead; for this app, a single 404 is sufficient.
-                if (!_todos.TryGetValue(parentIdValue, out var parent) || parent.ParentId is not null)
+                if (!_todos.TryGetValue(parentIdValue, out parent) || parent.ParentId is not null)
                 {
                     return null;
                 }
@@ -82,6 +83,15 @@ public sealed class TodoStore
                 CreatedAt = _now(),
             };
             _todos.Add(todo.Id, todo);
+
+            // A new child is incomplete, so a completed parent no longer has
+            // all children completed: reopen the parent (flip only, never
+            // cascade back down to the existing children).
+            if (parent?.IsCompleted == true)
+            {
+                ApplyCompletion(parent, false, cascadeToChildren: false);
+            }
+
             return Snapshot(todo);
         }
     }

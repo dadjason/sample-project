@@ -58,6 +58,24 @@ public class TodoStoreTests
     }
 
     [Fact]
+    public void Add_ChildToCompletedParent_UncompletesParentButNotExistingChildren()
+    {
+        var store = CreateStore();
+        var parent = AddParent(store);
+        var existing = AddChild(store, parent.Id, "Existing");
+        store.SetCompleted(parent.Id, true);
+
+        // Act
+        var added = AddChild(store, parent.Id, "Added");
+
+        // Assert
+        Assert.False(added.IsCompleted);
+        Assert.False(store.GetById(parent.Id)!.IsCompleted);
+        Assert.Null(store.GetById(parent.Id)!.CompletedAt);
+        Assert.True(store.GetById(existing.Id)!.IsCompleted);
+    }
+
+    [Fact]
     public void SetCompleted_Parent_CompletesAllChildren()
     {
         var store = CreateStore();

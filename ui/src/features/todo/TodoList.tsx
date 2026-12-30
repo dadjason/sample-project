@@ -103,6 +103,7 @@ export default function TodoList() {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [showCreateForm, setShowCreateForm] = useState(false);
 
+    // Load the overview list once on mount.
     useEffect(() => {
         dispatch(loadTodos());
     }, [dispatch]);
@@ -127,6 +128,8 @@ export default function TodoList() {
         );
     }
 
+    // Derived from the list, so mutations (which refetch the list) update
+    // the detail view automatically.
     const selected = selectedId ? findTodo(todos, selectedId) : null;
 
     // A failed initial load has nothing to show; a failed mutation keeps the
