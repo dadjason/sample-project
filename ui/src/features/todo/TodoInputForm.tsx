@@ -83,7 +83,15 @@ export default function TodoInputForm({
     }
 
     return (
-        <form onSubmit={handleSubmit} className={formClassName}>
+        <form
+            onSubmit={handleSubmit}
+            onKeyDown={(event) => {
+                if (event.key === "Escape" && onCancel) {
+                    onCancel();
+                }
+            }}
+            className={formClassName}
+        >
             <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-48 flex-1">
                     <label htmlFor={`${idPrefix}-task`} className="mb-1 block text-sm font-medium text-gray-700">

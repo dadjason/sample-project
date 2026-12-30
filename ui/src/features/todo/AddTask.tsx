@@ -5,7 +5,7 @@ export default function AddTask({ onSubmit }: { onSubmit: (input: TodoInput) => 
     return (
         <TodoInputForm
             taskLabel="Task"
-            idPrefix="quick-add"
+            idPrefix="add-task"
             formClassName="rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm"
             onSubmit={onSubmit}
             resetOnSubmit

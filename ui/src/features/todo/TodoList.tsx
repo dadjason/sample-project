@@ -144,7 +144,6 @@ function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
                     onSubmit={async (input: TodoInput) => {
                         const result = await dispatch(addTodo({ input, parentId: todo.id }));
                         if (addTodo.fulfilled.match(result)) {
-                            setAddingSubtask(false);
                             return true;
                         }
                         dispatch(clearError());

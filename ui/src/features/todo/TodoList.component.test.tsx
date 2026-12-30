@@ -263,7 +263,7 @@ describe("TodoList", () => {
         expect(screen.getByLabelText("Task")).toBeInTheDocument();
     });
 
-    it("creates a todo from the quick-add bar", async () => {
+    it("creates a todo from the add-task bar", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([]);
         vi.mocked(createTodo).mockResolvedValue(undefined);
 
@@ -319,6 +319,42 @@ describe("TodoList", () => {
 
         // Assert
         expect(createTodo).toHaveBeenCalledWith(expect.objectContaining({ task: "Child task" }), "parent-1");
+    });
+
+    it("keeps the subtask form open and resets it after adding", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent")]);
+        vi.mocked(createTodo).mockResolvedValue(undefined);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Parent");
+        await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
+        await userEvent.type(screen.getByLabelText("Subtask"), "Child task");
+        // Index 1: index 0 is the AddTask bar's Details field.
+        await userEvent.type(screen.getAllByLabelText("Details")[1], "Some details");
+        // Index 1: index 0 is the AddTask bar's submit button.
+        await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
+
+        // Assert
+        expect(screen.getByLabelText("Subtask")).toHaveValue("");
+        expect(screen.getAllByLabelText("Details")[1]).toHaveValue("");
+        expect(screen.getByLabelText("Subtask")).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    });
+
+    it("closes the subtask form with Escape", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent")]);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Parent");
+        await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
+        await userEvent.type(screen.getByLabelText("Subtask"), "Child task");
+        await userEvent.keyboard("{Escape}");
+
+        // Assert
+        expect(screen.queryByLabelText("Subtask")).not.toBeInTheDocument();
+        expect(createTodo).not.toHaveBeenCalled();
     });
 
     it("does not offer to add a Subtask on a nested card", async () => {
