@@ -105,6 +105,30 @@ cd ui
 npm test
 ```
 
+With coverage (text summary in the terminal, HTML report in `ui/coverage/`):
+
+```powershell
+cd ui
+npm run test:coverage
+```
+
+### API coverage (C#)
+
+`coverlet.collector` is already referenced in the test project. Collect coverage with:
+
+```powershell
+dotnet test api\SampleProject.Api.Tests --collect:"XPlat Code Coverage" --settings api\SampleProject.Api.Tests\coverlet.runsettings
+```
+
+The `--settings` file excludes `**/obj/**/*.cs` (source-generator output such as the validation/OpenAPI helpers) from coverage. This writes a Cobertura XML report under `api/SampleProject.Api.Tests/TestResults/<guid>/coverage.cobertura.xml` (coverlet emits XML only — no HTML). To view it as HTML, install [ReportGenerator](https://github.com/danielperkins/ReportGenerator) once and convert the XML:
+
+```powershell
+dotnet tool install -g dotnet-reportgenerator-globaltool
+reportgenerator -reports:"api\SampleProject.Api.Tests\TestResults\<guid>\coverage.cobertura.xml" -targetdir:"api\SampleProject.Api.Tests\CoverageReport" -reporttypes:Html
+```
+
+Then open `api/SampleProject.Api.Tests/CoverageReport/index.html` in a browser. Both `TestResults/` and `CoverageReport/` are gitignored.
+
 ## Build, Lint, and Format
 
 ### API (C#)

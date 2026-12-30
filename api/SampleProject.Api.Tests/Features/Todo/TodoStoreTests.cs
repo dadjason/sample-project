@@ -150,6 +150,22 @@ public class TodoStoreTests
     }
 
     [Fact]
+    public void SetCompleted_AlreadyInDesiredState_IsNoOp()
+    {
+        var store = CreateStore();
+        var todo = AddParent(store);
+        store.SetCompleted(todo.Id, true);
+        var completedAt = store.GetById(todo.Id)!.CompletedAt;
+
+        // Act
+        store.SetCompleted(todo.Id, true);
+
+        // Assert
+        Assert.True(store.GetById(todo.Id)!.IsCompleted);
+        Assert.Equal(completedAt, store.GetById(todo.Id)!.CompletedAt);
+    }
+
+    [Fact]
     public void SetCompleted_MissingTodo_ReturnsNull()
     {
         var store = CreateStore();

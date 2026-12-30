@@ -132,6 +132,68 @@ public class TodoEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task GetTodo_ReturnsTodo()
+    {
+        using var client = CreateClient();
+        var created = await CreateTodoAsync(client, "Fetch me", "2026-12-31");
+
+        // Act
+        var response = await client.GetAsync($"/api/todos/{created.GetProperty("id").GetString()}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var todo = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal("Fetch me", todo.GetProperty("task").GetString());
+    }
+
+    [Fact]
+    public async Task PutTodo_UpdatesFields()
+    {
+        using var client = CreateClient();
+        var created = await CreateTodoAsync(client, "Before", "2026-12-31");
+
+        // Act
+        var response = await client.PutAsJsonAsync(
+            $"/api/todos/{created.GetProperty("id").GetString()}",
+            new { task = "After", deadline = "2027-01-15", details = "Updated" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var todo = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal("After", todo.GetProperty("task").GetString());
+        Assert.Equal("2027-01-15", todo.GetProperty("deadline").GetString());
+        Assert.Equal("Updated", todo.GetProperty("details").GetString());
+    }
+
+    [Fact]
+    public async Task PutTodo_Missing_Returns404()
+    {
+        using var client = CreateClient();
+
+        // Act
+        var response = await client.PutAsJsonAsync(
+            $"/api/todos/{Guid.NewGuid()}",
+            new { task = "Nope", deadline = "2026-12-31" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PatchCompleted_Missing_Returns404()
+    {
+        using var client = CreateClient();
+
+        // Act
+        var response = await client.PatchAsJsonAsync(
+            $"/api/todos/{Guid.NewGuid()}/completed",
+            new { isCompleted = true });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task GetTodo_Missing_Returns404()
     {
         using var client = CreateClient();

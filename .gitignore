@@ -1,6 +1,8 @@
 ## .NET
 bin/
 obj/
+TestResults/
+CoverageReport/
 *.user
 *.suo
 .vs/
@@ -9,6 +11,7 @@ obj/
 node_modules/
 dist/
 dist-ssr/
+coverage/
 *.local
 
 ## OS / editor

@@ -46,6 +46,36 @@ describe("TodoForm", () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it("prefills the fields from initial values", async () => {
+        const onSubmit = vi.fn();
+        render(
+            <TodoForm
+                initial={{ task: "Existing task", deadline: "2026-12-31", details: "Existing details" }}
+                submitLabel="Save changes"
+                onSubmit={onSubmit}
+                onCancel={vi.fn()}
+            />,
+        );
+
+        // Act
+        await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        // Assert
+        expect(onSubmit).toHaveBeenCalledWith({ task: "Existing task", deadline: "2026-12-31", details: "Existing details" });
+    });
+
+    it("does not submit when the deadline is missing", async () => {
+        const onSubmit = vi.fn();
+        render(<TodoForm submitLabel="Add todo" onSubmit={onSubmit} onCancel={vi.fn()} />);
+
+        // Act
+        await userEvent.type(screen.getByLabelText("Task"), "No deadline");
+        await userEvent.click(screen.getByRole("button", { name: "Add todo" }));
+
+        // Assert
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     it("calls onCancel when Cancel is clicked", async () => {
         const onCancel = vi.fn();
         render(<TodoForm submitLabel="Add todo" onSubmit={vi.fn()} onCancel={onCancel} />);

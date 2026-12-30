@@ -59,6 +59,7 @@ New API features go in their own `Features/<Name>/` folder, following the Todo p
 # API (watch mode rebuilds/restarts on save; plain `dotnet run` builds once)
 dotnet watch --project api\SampleProject.Api
 dotnet test api\SampleProject.Api.Tests
+dotnet test api\SampleProject.Api.Tests --collect:"XPlat Code Coverage" --settings api\SampleProject.Api.Tests\coverlet.runsettings  # coverlet, Cobertura XML in TestResults/; runsettings excludes obj/ source-generator output
 
 # UI
 cd ui
@@ -68,6 +69,7 @@ npm run lint:fix
 npm run format
 npm run format:check
 npm test
+npm run test:coverage  # Vitest v8 coverage; HTML report in ui/coverage/
 npm run build
 ```
 
