@@ -16,6 +16,7 @@ public static class TodoSeedData
 
         store.Add("Draft the API design", today().AddDays(3), "Endpoints, DTOs, and validation rules.", plan.Id);
         store.Add("Draft the UI design", today().AddDays(5), null, plan.Id);
+        store.Add("Set up the CI pipeline to build, test, and publish the API and UI on every push to main", today().AddDays(-2), "Build and test on every push.", plan.Id);
 
         store.Add(
             "Review the foundational requirements",

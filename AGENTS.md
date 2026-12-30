@@ -14,12 +14,12 @@ A To-Do app: React web app in `ui/`, C# ASP.NET Core API in `api/`. Todos are st
 - **Tailwind CSS v4** (`@tailwindcss/vite`, `@import "tailwindcss"` in `ui/src/index.css`).
 - **Oxlint + oxfmt** for lint/format. No ESLint. Config: `ui/.oxlintrc.json`, `ui/.oxfmtrc.json` (printWidth 140, tabWidth 4, spaces, `sortImports` and `sortTailwindcss` on — everything else is oxfmt defaults; keep the config minimal).
 - **xUnit** for API tests (`api/SampleProject.Api.Tests/`).
-- Redux Toolkit is planned for the UI but **not yet installed** — do not assume a store exists.
+- Redux Toolkit is installed for the UI (`ui/src/app/store.ts`, `ui/src/features/todo/todoSlice.ts`). Thunks refetch the full list after every mutation because the server cascades completion and orders by `CreatedAt`/`Id`.
 
 ## Layout
 
 ```text
-ui/src/                          # App.tsx, main.tsx, index.css (feature folders to come)
+ui/src/                          # App.tsx, main.tsx, index.css, app/ (Redux store), features/todo/ (TodoList, TodoDetail, TodoForm, todoSlice, todoApi)
 api/SampleProject.Api/
   Program.cs                     # DI, CORS, validation, endpoint mapping, seeding
   Features/Todo/                 # Todo.cs, TodoStore.cs, TodoEndpoints.cs, TodoDtos.cs, TodoSeedData.cs

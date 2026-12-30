@@ -133,6 +133,8 @@ cd ui
 npm run dev
 ```
 
+The UI (Redux Toolkit, Tailwind CSS) covers the full Todo API: overview list with nested sub-todos, add/edit/delete, drill-in details, mark complete, and overdue highlighting. It runs on `http://localhost:5173` and requires the API running on `http://localhost:5118`.
+
 ## Structure
 
 ```text
