@@ -5,8 +5,8 @@ import PencilIcon from "../../components/icons/PencilIcon";
 import PlusIcon from "../../components/icons/PlusIcon";
 import Spinner from "../../components/icons/Spinner";
 import TrashIcon from "../../components/icons/TrashIcon";
-import AddSubtask from "./AddSubtask";
-import AddTask from "./AddTask";
+import AddSubTodo from "./AddSubTodo";
+import AddTodo from "./AddTodo";
 import EditTodo from "./EditTodo";
 import type { Todo, TodoInput } from "./todoApi";
 import { addTodo, clearError, editTodo, loadTodos, removeTodo, toggleTodo } from "./todoSlice";
@@ -14,7 +14,7 @@ import useDelayedFlag from "./useDelayedFlag";
 
 function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
     const dispatch = useAppDispatch();
-    const [addingSubtask, setAddingSubtask] = useState(false);
+    const [addingSubTodo, setAddingSubTodo] = useState(false);
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const showDeleteSpinner = useDelayedFlag(deleting);
@@ -76,7 +76,7 @@ function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
                         {!nested && (
                             <button
                                 type="button"
-                                onClick={() => setAddingSubtask(true)}
+                                onClick={() => setAddingSubTodo(true)}
                                 aria-label="Add Subtask"
                                 title="Add Subtask"
                                 className="hover:bg-accent-200/50 hover:text-accent-600 focus:ring-accent-300 rounded-md p-1.5 text-gray-400 transition-all duration-200 focus:ring-2 focus:outline-none"
@@ -139,8 +139,8 @@ function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
                     onCancel={() => setEditing(false)}
                 />
             )}
-            {addingSubtask && (
-                <AddSubtask
+            {addingSubTodo && (
+                <AddSubTodo
                     onSubmit={async (input: TodoInput) => {
                         const result = await dispatch(addTodo({ input, parentId: todo.id }));
                         if (addTodo.fulfilled.match(result)) {
@@ -149,7 +149,7 @@ function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
                         dispatch(clearError());
                         return false;
                     }}
-                    onCancel={() => setAddingSubtask(false)}
+                    onCancel={() => setAddingSubTodo(false)}
                 />
             )}
             {todo.children.length > 0 && (
@@ -232,7 +232,7 @@ export default function TodoList() {
 
     return (
         <div className="space-y-3">
-            <AddTask
+            <AddTodo
                 onSubmit={async (input) => {
                     const result = await dispatch(addTodo({ input }));
                     if (addTodo.fulfilled.match(result)) {

@@ -2,14 +2,14 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import AddTask from "./AddTask";
+import AddTodo from "./AddTodo";
 
 afterEach(cleanup);
 
-describe("AddTask", () => {
+describe("AddTodo", () => {
     it("submits task, due date, and details", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "  Write tests  ");
@@ -24,7 +24,7 @@ describe("AddTask", () => {
 
     it("defaults the due date to today and sends null details when blank", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "No details{Enter}");
@@ -37,7 +37,7 @@ describe("AddTask", () => {
 
     it("does not submit when the task is blank", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
@@ -48,7 +48,7 @@ describe("AddTask", () => {
 
     it("highlights the task field and focuses it when the task is blank", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
@@ -61,7 +61,7 @@ describe("AddTask", () => {
 
     it("highlights the due date and focuses it when it is cleared", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Missing date");
@@ -77,7 +77,7 @@ describe("AddTask", () => {
 
     it("clears the due date highlight once a date is chosen", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Missing date");
@@ -92,7 +92,7 @@ describe("AddTask", () => {
 
     it("submits with Ctrl+Enter in the details textarea", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "From details");
@@ -104,7 +104,7 @@ describe("AddTask", () => {
 
     it("inserts a newline with plain Enter in the details textarea", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Multi-line");
@@ -117,7 +117,7 @@ describe("AddTask", () => {
 
     it("validates with Ctrl+Enter in the details textarea when the task is blank", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Details"), "Only details{Control>}{Enter}{/Control}");
@@ -130,7 +130,7 @@ describe("AddTask", () => {
 
     it("keeps the entered values and shows an inline error when the submit fails", async () => {
         const onSubmit = vi.fn().mockResolvedValue(false);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Unlucky task");
@@ -146,7 +146,7 @@ describe("AddTask", () => {
     it("shows a spinner and disables the button while submitting", async () => {
         let resolveSubmit: (value: boolean) => void = () => {};
         const onSubmit = vi.fn(() => new Promise<boolean>((resolve) => (resolveSubmit = resolve)));
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Slow save");
@@ -172,7 +172,7 @@ describe("AddTask", () => {
     it("clears the error message when submitting again", async () => {
         let resolveSubmit: (value: boolean) => void = () => {};
         const onSubmit = vi.fn(() => new Promise<boolean>((resolve) => (resolveSubmit = resolve)));
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "Retry task");
@@ -195,7 +195,7 @@ describe("AddTask", () => {
 
     it("clears the fields and refocuses the task textbox after submitting", async () => {
         const onSubmit = vi.fn().mockResolvedValue(true);
-        render(<AddTask onSubmit={onSubmit} />);
+        render(<AddTodo onSubmit={onSubmit} />);
 
         // Act
         await userEvent.type(screen.getByLabelText("Task"), "First task");

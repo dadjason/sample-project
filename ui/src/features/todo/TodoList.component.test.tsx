@@ -78,7 +78,7 @@ describe("TodoList", () => {
         renderWithStore();
         await screen.findByText("Old task");
         await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-        // Index 1: index 0 is the AddTask bar's Task field.
+        // Index 1: index 0 is the AddTodo bar's Task field.
         await userEvent.clear(screen.getAllByLabelText("Task")[1]);
         await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
         await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -95,7 +95,7 @@ describe("TodoList", () => {
         renderWithStore();
         await screen.findByText("Old task");
         await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-        // Index 1: index 0 is the AddTask bar's Task field.
+        // Index 1: index 0 is the AddTodo bar's Task field.
         await userEvent.clear(screen.getAllByLabelText("Task")[1]);
         await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
         await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -116,7 +116,7 @@ describe("TodoList", () => {
         renderWithStore();
         await screen.findByText("Old task");
         await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-        // Index 1: index 0 is the AddTask bar's Task field.
+        // Index 1: index 0 is the AddTodo bar's Task field.
         await userEvent.clear(screen.getAllByLabelText("Task")[1]);
         await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
         await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -152,7 +152,7 @@ describe("TodoList", () => {
         renderWithStore();
         await screen.findByText("Child task");
         await userEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
-        // Index 1: index 0 is the AddTask bar's Task field.
+        // Index 1: index 0 is the AddTodo bar's Task field.
         await userEvent.clear(screen.getAllByLabelText("Task")[1]);
         await userEvent.type(screen.getAllByLabelText("Task")[1], "Renamed child");
         await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -263,7 +263,7 @@ describe("TodoList", () => {
         expect(screen.getByLabelText("Task")).toBeInTheDocument();
     });
 
-    it("creates a todo from the add-task bar", async () => {
+    it("creates a todo from the add-todo bar", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([]);
         vi.mocked(createTodo).mockResolvedValue(undefined);
 
@@ -314,7 +314,7 @@ describe("TodoList", () => {
         await screen.findByText("Parent");
         await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
         await userEvent.type(screen.getByLabelText("Subtask"), "Child task");
-        // Index 1: index 0 is the AddTask bar's submit button.
+        // Index 1: index 0 is the AddTodo bar's submit button.
         await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
 
         // Assert
@@ -330,9 +330,9 @@ describe("TodoList", () => {
         await screen.findByText("Parent");
         await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
         await userEvent.type(screen.getByLabelText("Subtask"), "Child task");
-        // Index 1: index 0 is the AddTask bar's Details field.
+        // Index 1: index 0 is the AddTodo bar's Details field.
         await userEvent.type(screen.getAllByLabelText("Details")[1], "Some details");
-        // Index 1: index 0 is the AddTask bar's submit button.
+        // Index 1: index 0 is the AddTodo bar's submit button.
         await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
 
         // Assert
@@ -376,7 +376,7 @@ describe("TodoList", () => {
         renderWithStore();
         await screen.findByText("Parent");
         await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
-        // Index 1: index 0 is the AddTask bar's submit button.
+        // Index 1: index 0 is the AddTodo bar's submit button.
         await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
 
         // Assert
