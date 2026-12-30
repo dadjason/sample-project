@@ -112,6 +112,18 @@ public class TodoEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task PostTodo_DetailsTooLong_Returns400()
+    {
+        using var client = CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/todos", new { task = "Long details", deadline = "2026-12-31", details = new string('x', 2001) });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task PostChild_ToChild_Returns404()
     {
         using var client = CreateClient();

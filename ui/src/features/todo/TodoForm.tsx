@@ -61,6 +61,7 @@ export default function TodoForm({ initial, submitLabel, onSubmit, onCancel }: T
                     id="todo-details"
                     value={details}
                     onChange={(event) => setDetails(event.target.value)}
+                    maxLength={2000}
                     rows={3}
                     className={inputClass}
                 />

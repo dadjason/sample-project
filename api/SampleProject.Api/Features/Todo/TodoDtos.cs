@@ -8,6 +8,7 @@ public sealed record CreateTodoRequest(
     string Task,
     [Required(ErrorMessage = "Deadline is required.")]
     DateOnly? Deadline,
+    [StringLength(2000, ErrorMessage = "Details must be 2000 characters or fewer.")]
     string? Details = null);
 
 public sealed record UpdateTodoRequest(
@@ -16,6 +17,7 @@ public sealed record UpdateTodoRequest(
     string Task,
     [Required(ErrorMessage = "Deadline is required.")]
     DateOnly? Deadline,
+    [StringLength(2000, ErrorMessage = "Details must be 2000 characters or fewer.")]
     string? Details = null);
 
 public sealed record SetCompletedRequest(bool IsCompleted);

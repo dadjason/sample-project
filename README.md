@@ -162,7 +162,7 @@ In-memory only — data resets on restart. Sample data is seeded at startup. Tod
 | `PATCH` | `/api/todos/{id}/completed` | Set `isCompleted` (cascades as described above) |
 | `DELETE` | `/api/todos/{id}` | Delete a todo (and its children) |
 
-Request bodies use `task` (required, max 500 chars), `deadline` (`yyyy-MM-dd`), and optional `details`. Invalid requests return `400` with a validation problem; unknown ids return `404`.
+Request bodies use `task` (required, max 500 chars), `deadline` (`yyyy-MM-dd`), and optional `details` (max 2000 chars). Invalid requests return `400` with a validation problem; unknown ids return `404`.
 
 ## Structure
 
@@ -176,3 +176,14 @@ sample-project/
 ```
 
 See [DECISIONS.md](./DECISIONS.md) for the history of how the project was set up and why certain choices were made.
+
+## Appendix: Security Hardening Notes
+
+The app is designed to run locally on `localhost` with in-memory data and no authentication. The following are hardening steps to apply if the app is ever exposed beyond a single local machine, or if it is adapted for production use:
+
+- **Content Security Policy and security headers** — `ui/index.html` sets no CSP or other hardening headers. Add a `Content-Security-Policy` meta tag, e.g. `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'` (Tailwind v4 injects inline styles, so `'unsafe-inline'` is needed for styles only).
+- **Authentication and authorization** — every API endpoint is unauthenticated and the store has no user concept. Add authentication (e.g. ASP.NET Core Identity or JWT bearer) and per-user todo ownership before exposing the API beyond loopback.
+- **HTTPS** — the API and UI communicate over plain HTTP on `localhost`. Terminate TLS (HTTPS dev certificate or a reverse proxy) and set `Strict-Transport-Security` if the app is network-exposed.
+- **CORS** — the policy allows any header and method for the single `http://localhost:5173` origin, with no credentials. If authentication with cookies is added, switch to explicit header/method lists and `AllowCredentials`.
+- **`AllowedHosts`** — `api/SampleProject.Api/appsettings.json` uses the framework default `"*"`. Restrict it to `localhost` (or the deployment's hostnames) for a single-host deployment.
+- **Rate limiting** — the unauthenticated CRUD endpoints have no throttling. Add `AddRateLimiter()` with a fixed-window policy in `api/SampleProject.Api/Program.cs` if the API becomes reachable beyond localhost.
