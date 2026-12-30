@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { findTodo } from "./findTodo";
 import type { Todo } from "./todoApi";
 import TodoDetail from "./TodoDetail";
 import TodoForm from "./TodoForm";
@@ -78,19 +79,6 @@ function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => voi
             </button>
         </div>
     );
-}
-
-function findTodo(todos: Todo[], id: string): Todo | null {
-    for (const todo of todos) {
-        if (todo.id === id) {
-            return todo;
-        }
-        const child = findTodo(todo.children, id);
-        if (child) {
-            return child;
-        }
-    }
-    return null;
 }
 
 function TodoSkeleton() {

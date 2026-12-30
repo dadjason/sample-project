@@ -13,7 +13,8 @@ A To-Do app: React web app in `ui/`, C# ASP.NET Core API in `api/`. Todos are st
 - **React 19 + TypeScript + Vite 8**, template `react-compiler-ts` (React Compiler enabled via `@rolldown/plugin-babel` + `reactCompilerPreset()` in `ui/vite.config.ts`).
 - **Tailwind CSS v4** (`@tailwindcss/vite`, `@import "tailwindcss"` in `ui/src/index.css`).
 - **Oxlint + oxfmt** for lint/format. No ESLint. Config: `ui/.oxlintrc.json`, `ui/.oxfmtrc.json` (printWidth 140, tabWidth 4, spaces, `sortImports` and `sortTailwindcss` on — everything else is oxfmt defaults; keep the config minimal).
-- **xUnit** for API tests (`api/SampleProject.Api.Tests/`).
+- **xUnit** for API tests (`api/SampleProject.Api.Tests/`): store unit tests plus `WebApplicationFactory` HTTP tests for endpoints/overdue.
+- **Vitest + Testing Library** for UI tests (`npm test` in `ui/`), colocated as `*.test.ts(x)` next to the source; `ui/src/test/setup.ts` only loads jest-dom matchers.
 - Redux Toolkit is installed for the UI (`ui/src/app/store.ts`, `ui/src/features/todo/todoSlice.ts`). Thunks refetch the full list after every mutation because the server cascades completion and orders by `CreatedAt`/`Id`.
 
 ## Layout
@@ -46,6 +47,11 @@ New API features go in their own `Features/<Name>/` folder, following the Todo p
 - `PUT` updates task/deadline/details only; completion changes only via `PATCH /{id}/completed`.
 - Seed data deadlines are relative to today so the overdue case is visible immediately.
 
+## Testing conventions
+
+- Tests follow the **AAA (Arrange / Act / Assert)** pattern, but only the `// Act` and `// Assert` sections are marked with comments. The Arrange section is left unmarked: setup is assumed to be obvious from the test name and the code above the first `// Act`, and an `// Arrange` comment adds lines without much benefit. A test with two sequential acts gets two `// Act` / `// Assert` pairs.
+- Applies to both xUnit (C#) and Vitest (UI) tests.
+
 ## Commands
 
 ```powershell
@@ -59,6 +65,7 @@ npm run dev
 npm run lint
 npm run fmt
 npm run fmt:check
+npm test
 npm run build
 ```
 

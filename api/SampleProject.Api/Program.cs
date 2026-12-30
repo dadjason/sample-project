@@ -37,3 +37,6 @@ app.MapTodoEndpoints();
 TodoSeedData.Seed(app.Services.GetRequiredService<TodoStore>(), app.Services.GetRequiredService<Func<DateOnly>>());
 
 app.Run();
+
+// Exposed so WebApplicationFactory<Program> can host the app in tests.
+public partial class Program;
