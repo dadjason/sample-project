@@ -44,7 +44,7 @@ nvm use 24
 Run from the repo root:
 
 ```powershell
-cd C:\git\sample-project
+cd sample-project
 npm create vite@latest ui -- --template react-compiler-ts --no-eslint --devtools
 cd ui
 npm install
@@ -75,7 +75,28 @@ Install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=
 code --install-extension oxc.oxc-vscode
 ```
 
-### 5. Install the C# and Tailwind VS Code extensions
+### 5. Install the GitHub CLI (optional, for pushing to GitHub)
+
+The `gh` CLI creates repositories and pushes from the terminal, using your GitHub account. Being logged into GitHub in a browser does not give git push access — `gh` handles authentication separately.
+
+```powershell
+winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements
+```
+
+Restart the terminal so `gh` is on the `PATH`, then authenticate once:
+
+```powershell
+gh auth login
+```
+
+Choose GitHub.com, HTTPS, and log in via the browser. To create a public repository from this repo and push the current branch, run from the repo root:
+
+```powershell
+cd sample-project
+gh repo create sample-project --public --source . --push
+```
+
+### 6. Install the C# and Tailwind VS Code extensions
 
 ```powershell
 code --install-extension ms-dotnettools.csdevkit
