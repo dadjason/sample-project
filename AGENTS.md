@@ -20,7 +20,7 @@ A To-Do app: React web app in `ui/`, C# ASP.NET Core API in `api/`. Todos are st
 ## Layout
 
 ```text
-ui/src/                          # App.tsx, main.tsx, index.css, app/ (Redux store), features/todo/ (TodoList, TodoDetail, TodoForm, todoSlice, todoApi)
+ui/src/                          # App.tsx, main.tsx, index.css, app/ (Redux store), features/todo/ (TodoList, TodoDetail, TodoForm, findTodo, todoSlice, todoApi), test/ (Vitest setup); tests colocated as *.test.ts(x) next to the source
 api/SampleProject.Api/
   Program.cs                     # DI, CORS, validation, endpoint mapping, seeding
   Features/Todo/                 # Todo.cs, TodoStore.cs, TodoEndpoints.cs, TodoDtos.cs, TodoSeedData.cs
@@ -51,6 +51,7 @@ New API features go in their own `Features/<Name>/` folder, following the Todo p
 
 - Tests follow the **AAA (Arrange / Act / Assert)** pattern, but only the `// Act` and `// Assert` sections are marked with comments. The Arrange section is left unmarked: setup is assumed to be obvious from the test name and the code above the first `// Act`, and an `// Arrange` comment adds lines without much benefit. A test with two sequential acts gets two `// Act` / `// Assert` pairs.
 - Applies to both xUnit (C#) and Vitest (UI) tests.
+- Prefer short yet descriptive names for the value under test (`todo`, `ordered`) over generic ones like `result`.
 
 ## Commands
 
@@ -63,8 +64,9 @@ dotnet test api\SampleProject.Api.Tests
 cd ui
 npm run dev
 npm run lint
-npm run fmt
-npm run fmt:check
+npm run lint:fix
+npm run format
+npm run format:check
 npm test
 npm run build
 ```
@@ -72,5 +74,5 @@ npm run build
 ## Workflow
 
 - **Get approval on the commit message before committing.** Stage first, show the proposed message, wait for approval.
-- Run the smallest relevant validation after changes: `dotnet build`/`dotnet test` for API changes, `npm run lint` + `npm run fmt:check` + `npm run build` for UI changes.
+- Run the smallest relevant validation after changes: `dotnet build`/`dotnet test` for API changes, `npm run lint` + `npm run format:check` + `npm run build` for UI changes.
 - Keep changes surgical; do not fix unrelated pre-existing issues.
