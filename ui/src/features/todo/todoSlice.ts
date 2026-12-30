@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import { createTodo, deleteTodo, fetchTodos, setTodoCompleted, updateTodo, type Todo, type TodoInput } from "./todoApi";
+import { createTodo, deleteTodo, fetchTodos, NotFoundError, setTodoCompleted, updateTodo, type Todo, type TodoInput } from "./todoApi";
 
 export interface TodoState {
     todos: Todo[];
@@ -18,32 +18,49 @@ export const loadTodos = createAsyncThunk("todos/load", async () => {
     return fetchTodos();
 });
 
+// A 404 means the id is stale (the in-memory store re-seeds with fresh
+// ids on restart). Resync with the current list instead of failing, so
+// the UI drops the stale ids and the next attempt uses fresh ones.
+async function resyncOnNotFound(action: () => Promise<void>): Promise<Todo[]> {
+    try {
+        await action();
+    } catch (error) {
+        if (!(error instanceof NotFoundError)) {
+            throw error;
+        }
+    }
+    return fetchTodos();
+}
+
 export const toggleTodo = createAsyncThunk("todos/toggle", async ({ id, isCompleted }: { id: string; isCompleted: boolean }) => {
-    await setTodoCompleted(id, isCompleted);
     // The server cascades completion to parents/children, so refetch
     // rather than patching just the toggled todo locally.
-    return fetchTodos();
+    return resyncOnNotFound(() => setTodoCompleted(id, isCompleted));
 });
 
 export const addTodo = createAsyncThunk("todos/add", async ({ input, parentId }: { input: TodoInput; parentId?: string }) => {
-    await createTodo(input, parentId);
-    return fetchTodos();
+    return resyncOnNotFound(() => createTodo(input, parentId));
 });
 
 export const editTodo = createAsyncThunk("todos/edit", async ({ id, input }: { id: string; input: TodoInput }) => {
-    await updateTodo(id, input);
-    return fetchTodos();
+    return resyncOnNotFound(() => updateTodo(id, input));
 });
 
 export const removeTodo = createAsyncThunk("todos/remove", async (id: string) => {
-    await deleteTodo(id);
-    return fetchTodos();
+    return resyncOnNotFound(() => deleteTodo(id));
 });
 
 const todoSlice = createSlice({
     name: "todos",
     initialState,
-    reducers: {},
+    reducers: {
+        // Forms that show their own inline error call this so the top banner
+        // does not duplicate the message.
+        clearError(state) {
+            state.status = "succeeded";
+            state.error = null;
+        },
+    },
     extraReducers: (builder) => {
         builder
             .addCase(loadTodos.pending, (state) => {
@@ -108,5 +125,7 @@ const todoSlice = createSlice({
             });
     },
 });
+
+export const { clearError } = todoSlice.actions;
 
 export default todoSlice.reducer;

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Todo } from "./todoApi";
-import reducer, { addTodo, editTodo, loadTodos, removeTodo, toggleTodo, type TodoState } from "./todoSlice";
+import reducer, { addTodo, clearError, editTodo, loadTodos, removeTodo, toggleTodo, type TodoState } from "./todoSlice";
 
-vi.mock("./todoApi", () => ({
+vi.mock("./todoApi", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./todoApi")>()),
     fetchTodos: vi.fn(),
     setTodoCompleted: vi.fn(),
     createTodo: vi.fn(),
@@ -11,7 +12,7 @@ vi.mock("./todoApi", () => ({
     deleteTodo: vi.fn(),
 }));
 
-import { createTodo, deleteTodo, fetchTodos, setTodoCompleted, updateTodo } from "./todoApi";
+import { createTodo, deleteTodo, fetchTodos, NotFoundError, setTodoCompleted, updateTodo } from "./todoApi";
 
 function makeTodo(id: string): Todo {
     return {
@@ -104,6 +105,72 @@ describe("todos thunks", () => {
         expect(deleteTodo).toHaveBeenCalledWith("1");
         expect(action.payload).toEqual(todos);
     });
+
+    it("editTodo resyncs with the fresh list when the id is stale (404)", async () => {
+        const todos = [makeTodo("fresh-1")];
+        vi.mocked(updateTodo).mockRejectedValue(new NotFoundError("update todo"));
+        vi.mocked(fetchTodos).mockResolvedValue(todos);
+        const input = { task: "x", deadline: "2026-12-31", details: null };
+
+        // Act
+        const action = await editTodo({ id: "stale-1", input })(vi.fn(), vi.fn(), undefined);
+
+        // Assert
+        expect(action.type).toBe("todos/edit/fulfilled");
+        expect(action.payload).toEqual(todos);
+    });
+
+    it("addTodo resyncs with the fresh list when the parent id is stale (404)", async () => {
+        const todos = [makeTodo("fresh-1")];
+        vi.mocked(createTodo).mockRejectedValue(new NotFoundError("create todo"));
+        vi.mocked(fetchTodos).mockResolvedValue(todos);
+        const input = { task: "x", deadline: "2026-12-31", details: null };
+
+        // Act
+        const action = await addTodo({ input, parentId: "stale-parent" })(vi.fn(), vi.fn(), undefined);
+
+        // Assert
+        expect(action.type).toBe("todos/add/fulfilled");
+        expect(action.payload).toEqual(todos);
+    });
+
+    it("toggleTodo resyncs with the fresh list when the id is stale (404)", async () => {
+        const todos = [makeTodo("fresh-1")];
+        vi.mocked(setTodoCompleted).mockRejectedValue(new NotFoundError("update todo"));
+        vi.mocked(fetchTodos).mockResolvedValue(todos);
+
+        // Act
+        const action = await toggleTodo({ id: "stale-1", isCompleted: true })(vi.fn(), vi.fn(), undefined);
+
+        // Assert
+        expect(action.type).toBe("todos/toggle/fulfilled");
+        expect(action.payload).toEqual(todos);
+    });
+
+    it("removeTodo resyncs with the fresh list when the id is stale (404)", async () => {
+        const todos = [makeTodo("fresh-1")];
+        vi.mocked(deleteTodo).mockRejectedValue(new NotFoundError("delete todo"));
+        vi.mocked(fetchTodos).mockResolvedValue(todos);
+
+        // Act
+        const action = await removeTodo("stale-1")(vi.fn(), vi.fn(), undefined);
+
+        // Assert
+        expect(action.type).toBe("todos/remove/fulfilled");
+        expect(action.payload).toEqual(todos);
+    });
+
+    it("editTodo still rejects on non-404 failures", async () => {
+        vi.mocked(updateTodo).mockRejectedValue(new Error("Failed to update todo (400)"));
+        const input = { task: "x", deadline: "2026-12-31", details: null };
+
+        // Act
+        const action = await editTodo({ id: "1", input })(vi.fn(), vi.fn(), undefined);
+
+        // Assert
+        expect(action.type).toBe("todos/edit/rejected");
+        expect(fetchTodos).not.toHaveBeenCalled();
+    });
 });
 
 describe("todos reducer", () => {
@@ -157,6 +224,15 @@ describe("todos reducer", () => {
         // Assert
         expect(state.status).toBe("failed");
         expect(state.error).toBe("Failed to create todo (400)");
+    });
+
+    it("clearError resets a failed state", () => {
+        // Act
+        const state = reducer({ ...initialState, status: "failed", error: "Failed to update todo (400)" }, clearError());
+
+        // Assert
+        expect(state.status).toBe("succeeded");
+        expect(state.error).toBeNull();
     });
 
     it("pending sets loading and clears error for every mutation", () => {

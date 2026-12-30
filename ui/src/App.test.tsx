@@ -13,7 +13,7 @@ describe("App", () => {
         render(<App />);
 
         // Assert
-        expect(screen.getByRole("heading", { name: "Todos" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Todo List" })).toBeInTheDocument();
         expect(screen.getByText("Todo list placeholder")).toBeInTheDocument();
     });
 });

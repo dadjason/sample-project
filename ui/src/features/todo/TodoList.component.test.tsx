@@ -1,14 +1,15 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Todo } from "./todoApi";
 import TodoList from "./TodoList";
-import todoReducer, { loadTodos, toggleTodo } from "./todoSlice";
+import todoReducer, { loadTodos } from "./todoSlice";
 
-vi.mock("./todoApi", () => ({
+vi.mock("./todoApi", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./todoApi")>()),
     fetchTodos: vi.fn(),
     setTodoCompleted: vi.fn(),
     createTodo: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock("./todoApi", () => ({
     deleteTodo: vi.fn(),
 }));
 
-import { createTodo, fetchTodos, setTodoCompleted } from "./todoApi";
+import { createTodo, deleteTodo, fetchTodos, NotFoundError, setTodoCompleted, updateTodo } from "./todoApi";
 
 function makeTodo(id: string, task: string, children: Todo[] = [], isOverdue = false, overrides: Partial<Todo> = {}): Todo {
     return {
@@ -65,20 +66,152 @@ describe("TodoList", () => {
         vi.mocked(fetchTodos).mockReset();
         vi.mocked(setTodoCompleted).mockReset();
         vi.mocked(createTodo).mockReset();
+        vi.mocked(updateTodo).mockReset();
+        vi.mocked(deleteTodo).mockReset();
     });
 
-    it("opens the detail view for a sub-todo", async () => {
-        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent", [makeTodo("child-1", "Child task")])]);
-        renderWithStore();
+    it("edits a todo from its card", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Old task")]);
+        vi.mocked(updateTodo).mockResolvedValue(undefined);
 
         // Act
-        await screen.findByText("Child task");
-        const detailsButtons = screen.getAllByRole("button", { name: "Details" });
-        await userEvent.click(detailsButtons[1]);
+        renderWithStore();
+        await screen.findByText("Old task");
+        await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+        // Index 1: index 0 is the AddTask bar's Task field.
+        await userEvent.clear(screen.getAllByLabelText("Task")[1]);
+        await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
+        await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
         // Assert
-        expect(await screen.findByRole("heading", { name: "Child task" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "← Back to list" })).toBeInTheDocument();
+        expect(updateTodo).toHaveBeenCalledWith("1", expect.objectContaining({ task: "New task", deadline: "2026-12-31" }));
+    });
+
+    it("keeps the edit form open with an inline error when the save fails", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Old task")]);
+        vi.mocked(updateTodo).mockRejectedValue(new Error("Failed to update todo (400)"));
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Old task");
+        await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+        // Index 1: index 0 is the AddTask bar's Task field.
+        await userEvent.clear(screen.getAllByLabelText("Task")[1]);
+        await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
+        await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        // Assert
+        expect(screen.getByRole("alert")).toHaveTextContent("Unable to save");
+        expect(screen.getAllByLabelText("Task")[1]).toHaveValue("New task");
+        expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    });
+
+    it("closes the edit form and resyncs when the id is stale (404)", async () => {
+        vi.mocked(fetchTodos)
+            .mockResolvedValueOnce([makeTodo("stale-1", "Old task")])
+            .mockResolvedValue([makeTodo("fresh-1", "Fresh task")]);
+        vi.mocked(updateTodo).mockRejectedValue(new NotFoundError("update todo"));
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Old task");
+        await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+        // Index 1: index 0 is the AddTask bar's Task field.
+        await userEvent.clear(screen.getAllByLabelText("Task")[1]);
+        await userEvent.type(screen.getAllByLabelText("Task")[1], "New task");
+        await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        // Assert
+        expect(await screen.findByText("Fresh task")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows created and completed timestamps in the edit form", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([
+            makeTodo("1", "Timed task", [], false, { createdAt: "2026-12-30T09:00:00Z", completedAt: "2026-12-29T10:00:00Z" }),
+        ]);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Timed task");
+        await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+        // Assert
+        expect(screen.getByText("Created")).toBeInTheDocument();
+        expect(screen.getByText("Completed")).toBeInTheDocument();
+        expect(screen.getByText(new Date("2026-12-30T09:00:00Z").toLocaleString())).toBeInTheDocument();
+        expect(screen.getByText(new Date("2026-12-29T10:00:00Z").toLocaleString())).toBeInTheDocument();
+    });
+
+    it("edits a sub-todo from its card", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent", [makeTodo("child-1", "Child task")])]);
+        vi.mocked(updateTodo).mockResolvedValue(undefined);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Child task");
+        await userEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+        // Index 1: index 0 is the AddTask bar's Task field.
+        await userEvent.clear(screen.getAllByLabelText("Task")[1]);
+        await userEvent.type(screen.getAllByLabelText("Task")[1], "Renamed child");
+        await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        // Assert
+        expect(updateTodo).toHaveBeenCalledWith("child-1", expect.objectContaining({ task: "Renamed child" }));
+    });
+
+    it("deletes a todo after confirmation", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Doomed task")]);
+        vi.mocked(deleteTodo).mockResolvedValue(undefined);
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Doomed task");
+        await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+        // Assert
+        expect(deleteTodo).toHaveBeenCalledWith("1");
+    });
+
+    it("shows a spinner and disables the delete button while deleting", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Doomed task")]);
+        let resolveDelete: (value: void) => void = () => {};
+        vi.mocked(deleteTodo).mockReturnValue(new Promise<void>((resolve) => (resolveDelete = resolve)));
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Doomed task");
+        await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+        // Assert
+        const button = screen.getByRole("button", { name: "Delete" });
+        expect(button).toBeDisabled();
+        expect(button.querySelector("svg.animate-spin")).toBeNull();
+
+        // Assert
+        await waitFor(() => expect(button.querySelector("svg.animate-spin")).not.toBeNull());
+
+        // Act
+        resolveDelete(undefined);
+
+        // Assert
+        await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled());
+    });
+
+    it("does not delete a todo when confirmation is cancelled", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Kept task")]);
+        vi.spyOn(window, "confirm").mockReturnValue(false);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Kept task");
+        await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+        // Assert
+        expect(deleteTodo).not.toHaveBeenCalled();
     });
 
     it("highlights overdue todos in the red badge style", async () => {
@@ -123,41 +256,95 @@ describe("TodoList", () => {
 
         // Act
         renderWithStore();
-        await screen.findByText("No todos yet.");
+        await screen.findByText("Nothing in the list yet — add a task above.");
 
         // Assert
-        expect(screen.getByRole("button", { name: "Add todo" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "+ Add" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Task")).toBeInTheDocument();
     });
 
-    it("creates a todo from the create form and closes it", async () => {
+    it("creates a todo from the quick-add bar", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([]);
         vi.mocked(createTodo).mockResolvedValue(undefined);
 
         // Act
         renderWithStore();
-        await screen.findByText("No todos yet.");
-        await userEvent.click(screen.getByRole("button", { name: "Add todo" }));
+        await screen.findByText("Nothing in the list yet — add a task above.");
         await userEvent.type(screen.getByLabelText("Task"), "New task");
-        await userEvent.type(screen.getByLabelText("Deadline"), "2027-01-15");
-        await userEvent.click(screen.getByRole("button", { name: "Add todo" }));
+        await userEvent.clear(screen.getByLabelText("Due date"));
+        await userEvent.type(screen.getByLabelText("Due date"), "2027-01-15");
+        await userEvent.type(screen.getByLabelText("Details"), "Some details");
+        await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
 
         // Assert
-        expect(createTodo).toHaveBeenCalledWith({ task: "New task", deadline: "2027-01-15", details: null }, undefined);
-        expect(screen.getByRole("button", { name: "Add todo" })).toBeInTheDocument();
+        expect(createTodo).toHaveBeenCalledWith({ task: "New task", deadline: "2027-01-15", details: "Some details" }, undefined);
     });
 
-    it("closes the create form with Cancel", async () => {
+    it("creates a todo when Enter is pressed in the task textbox", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([]);
+        vi.mocked(createTodo).mockResolvedValue(undefined);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Nothing in the list yet — add a task above.");
+        await userEvent.type(screen.getByLabelText("Task"), "Enter task{Enter}");
+
+        // Assert
+        expect(createTodo).toHaveBeenCalledWith(expect.objectContaining({ task: "Enter task", details: null }), undefined);
+    });
+
+    it("does not create a todo when the task is blank", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([]);
 
         // Act
         renderWithStore();
-        await screen.findByText("No todos yet.");
-        await userEvent.click(screen.getByRole("button", { name: "Add todo" }));
-        // The toggle button also becomes "Cancel" while the form is open.
-        await userEvent.click(screen.getAllByRole("button", { name: "Cancel" })[1]);
+        await screen.findByText("Nothing in the list yet — add a task above.");
+        await userEvent.click(screen.getByRole("button", { name: "+ Add" }));
 
         // Assert
-        expect(screen.queryByLabelText("Task")).not.toBeInTheDocument();
+        expect(createTodo).not.toHaveBeenCalled();
+    });
+
+    it("adds a Subtask from the parent card", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent")]);
+        vi.mocked(createTodo).mockResolvedValue(undefined);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Parent");
+        await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
+        await userEvent.type(screen.getByLabelText("Subtask"), "Child task");
+        // Index 1: index 0 is the AddTask bar's submit button.
+        await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
+
+        // Assert
+        expect(createTodo).toHaveBeenCalledWith(expect.objectContaining({ task: "Child task" }), "parent-1");
+    });
+
+    it("does not offer to add a Subtask on a nested card", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent", [makeTodo("child-1", "Child task")])]);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Child task");
+
+        // Assert
+        expect(screen.getByRole("button", { name: "+ Add" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Add Subtask" })).toBeInTheDocument();
+    });
+
+    it("does not create a Subtask when the task is blank", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("parent-1", "Parent")]);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Parent");
+        await userEvent.click(screen.getByRole("button", { name: "Add Subtask" }));
+        // Index 1: index 0 is the AddTask bar's submit button.
+        await userEvent.click(screen.getAllByRole("button", { name: "+ Add" })[1]);
+
+        // Assert
+        expect(createTodo).not.toHaveBeenCalled();
     });
 
     it("toggles a completed todo back to incomplete", async () => {
@@ -183,7 +370,7 @@ describe("TodoList", () => {
         expect(await screen.findByText("Card details")).toBeInTheDocument();
     });
 
-    it("shows the error banner above the list when a mutation fails", async () => {
+    it("shows an inline error under the task when toggling fails", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Existing task")]);
         vi.mocked(setTodoCompleted).mockRejectedValue(new Error("Failed to update todo (500)"));
 
@@ -193,8 +380,25 @@ describe("TodoList", () => {
         await userEvent.click(screen.getByRole("checkbox"));
 
         // Assert
-        expect(await screen.findByText("Failed to update todo (500)")).toBeInTheDocument();
+        expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't update");
         expect(screen.getByText("Existing task")).toBeInTheDocument();
+        expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+    });
+
+    it("shows an inline error under the actions when deleting fails", async () => {
+        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Doomed task")]);
+        vi.mocked(deleteTodo).mockRejectedValue(new Error("Failed to delete todo (500)"));
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+
+        // Act
+        renderWithStore();
+        await screen.findByText("Doomed task");
+        await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+        // Assert
+        expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't delete");
+        expect(screen.getByText("Doomed task")).toBeInTheDocument();
+        expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
     });
 
     it("uses the fallback message when a failed load has no error", async () => {
@@ -210,35 +414,18 @@ describe("TodoList", () => {
         expect(screen.getByText("Failed to load todos")).toBeInTheDocument();
     });
 
-    it("uses the fallback message when a failed mutation has no error", async () => {
+    it("shows an inline error when a toggle fails with no error message", async () => {
         vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Existing task")]);
-        const store = renderWithStoreAndDispatch();
-        await screen.findByText("Existing task");
+        vi.mocked(setTodoCompleted).mockRejectedValue(noMessageError);
 
         // Act
-        await act(async () => {
-            store.dispatch(toggleTodo.rejected(noMessageError, "", { id: "1", isCompleted: true }));
-        });
-
-        // Assert
-        expect(screen.getByText("Something went wrong")).toBeInTheDocument();
-        expect(screen.getByText("Existing task")).toBeInTheDocument();
-    });
-
-    it("uses the fallback message in the detail view when a mutation fails", async () => {
-        vi.mocked(fetchTodos).mockResolvedValue([makeTodo("1", "Existing task")]);
-        const store = renderWithStoreAndDispatch();
+        renderWithStore();
         await screen.findByText("Existing task");
-        await userEvent.click(screen.getByRole("button", { name: "Details" }));
-
-        // Act
-        await act(async () => {
-            store.dispatch(toggleTodo.rejected(noMessageError, "", { id: "1", isCompleted: true }));
-        });
+        await userEvent.click(screen.getByRole("checkbox"));
 
         // Assert
-        expect(screen.getByText("Something went wrong")).toBeInTheDocument();
-        expect(screen.getByRole("heading", { name: "Existing task" })).toBeInTheDocument();
+        expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't update");
+        expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
     });
 
     it("shows the error card with Retry when loading fails", async () => {

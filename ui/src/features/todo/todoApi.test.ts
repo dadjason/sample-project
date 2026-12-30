@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTodo, deleteTodo, fetchTodos, setTodoCompleted, updateTodo, type Todo, type TodoInput } from "./todoApi";
+import { createTodo, deleteTodo, fetchTodos, NotFoundError, setTodoCompleted, updateTodo, type Todo, type TodoInput } from "./todoApi";
 
 const todo: Todo = {
     id: "1",
@@ -138,6 +138,16 @@ describe("updateTodo", () => {
 
         // Assert
         await expect(promise).rejects.toThrow("Failed to update todo (404)");
+    });
+
+    it("throws a NotFoundError on 404", async () => {
+        stubFetch(new Response(null, { status: 404 }));
+
+        // Act
+        const promise = updateTodo("1", input);
+
+        // Assert
+        await expect(promise).rejects.toBeInstanceOf(NotFoundError);
     });
 });
 

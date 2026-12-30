@@ -1,14 +1,25 @@
 import { useEffect, useState } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { findTodo } from "./findTodo";
-import type { Todo } from "./todoApi";
-import TodoDetail from "./TodoDetail";
-import TodoForm from "./TodoForm";
-import { addTodo, loadTodos, toggleTodo } from "./todoSlice";
+import PencilIcon from "../../components/icons/PencilIcon";
+import PlusIcon from "../../components/icons/PlusIcon";
+import Spinner from "../../components/icons/Spinner";
+import TrashIcon from "../../components/icons/TrashIcon";
+import AddSubtask from "./AddSubtask";
+import AddTask from "./AddTask";
+import EditTodo from "./EditTodo";
+import type { Todo, TodoInput } from "./todoApi";
+import { addTodo, clearError, editTodo, loadTodos, removeTodo, toggleTodo } from "./todoSlice";
+import useDelayedFlag from "./useDelayedFlag";
 
-function TodoCard({ todo, nested = false, onSelect }: { todo: Todo; nested?: boolean; onSelect: (todo: Todo) => void }) {
+function TodoCard({ todo, nested = false }: { todo: Todo; nested?: boolean }) {
     const dispatch = useAppDispatch();
+    const [addingSubtask, setAddingSubtask] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const showDeleteSpinner = useDelayedFlag(deleting);
+    const [deleteError, setDeleteError] = useState(false);
+    const [toggleError, setToggleError] = useState(false);
 
     return (
         <li
@@ -18,46 +29,134 @@ function TodoCard({ todo, nested = false, onSelect }: { todo: Todo; nested?: boo
                     : "rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             }
         >
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                    <input
-                        type="checkbox"
-                        checked={todo.isCompleted}
-                        onChange={() => dispatch(toggleTodo({ id: todo.id, isCompleted: !todo.isCompleted }))}
-                        className="accent-accent-500 size-4 shrink-0 translate-y-px cursor-pointer"
-                    />
+            <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                    <label className="flex min-w-0 cursor-pointer items-center gap-3">
+                        <input
+                            type="checkbox"
+                            checked={todo.isCompleted}
+                            onChange={async () => {
+                                setToggleError(false);
+                                const result = await dispatch(toggleTodo({ id: todo.id, isCompleted: !todo.isCompleted }));
+                                if (!toggleTodo.fulfilled.match(result)) {
+                                    setToggleError(true);
+                                    dispatch(clearError());
+                                }
+                            }}
+                            className="accent-accent-500 size-4 shrink-0 translate-y-px cursor-pointer"
+                        />
+                        <span
+                            className={
+                                todo.isCompleted
+                                    ? "truncate text-base leading-6 text-gray-400 line-through"
+                                    : "truncate text-base leading-6 font-semibold text-gray-900"
+                            }
+                        >
+                            {todo.task}
+                        </span>
+                    </label>
+                    {todo.details && <p className="mt-1 pl-7 text-sm break-words whitespace-pre-line text-gray-600">{todo.details}</p>}
+                    {toggleError && (
+                        <p role="alert" className="mt-1 pl-7 text-sm text-red-600">
+                            Couldn&apos;t update. Please try again.
+                        </p>
+                    )}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
                     <span
                         className={
-                            todo.isCompleted
-                                ? "truncate leading-6 text-gray-400 line-through"
-                                : "truncate leading-6 font-semibold text-gray-800"
+                            todo.isOverdue
+                                ? "rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200 ring-inset"
+                                : "bg-navy-200 text-navy-800 ring-navy-300 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
                         }
                     >
-                        {todo.task}
+                        {todo.deadline}
                     </span>
-                </label>
-                <span
-                    className={
-                        todo.isOverdue
-                            ? "shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200 ring-inset"
-                            : "bg-navy-200 text-navy-800 ring-navy-300 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
-                    }
-                >
-                    {todo.deadline}
-                </span>
+                    <div className="flex gap-0.5">
+                        {!nested && (
+                            <button
+                                type="button"
+                                onClick={() => setAddingSubtask(true)}
+                                aria-label="Add Subtask"
+                                title="Add Subtask"
+                                className="hover:bg-accent-200/50 hover:text-accent-600 focus:ring-accent-300 rounded-md p-1.5 text-gray-400 transition-all duration-200 focus:ring-2 focus:outline-none"
+                            >
+                                <PlusIcon />
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setEditing(true)}
+                            aria-label="Edit"
+                            title="Edit"
+                            className="hover:bg-navy-200/40 hover:text-navy-700 focus:ring-navy-500 rounded-md p-1.5 text-gray-400 transition-all duration-200 focus:ring-2 focus:outline-none"
+                        >
+                            <PencilIcon />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                if (!window.confirm(`Delete "${todo.task}"${todo.children.length > 0 ? " and its sub-todos" : ""}?`)) {
+                                    return;
+                                }
+                                setDeleteError(false);
+                                setDeleting(true);
+                                const result = await dispatch(removeTodo(todo.id));
+                                setDeleting(false);
+                                if (!removeTodo.fulfilled.match(result)) {
+                                    setDeleteError(true);
+                                    dispatch(clearError());
+                                }
+                            }}
+                            aria-label="Delete"
+                            title="Delete"
+                            disabled={deleting}
+                            aria-busy={deleting}
+                            className="rounded-md p-1.5 text-gray-400 transition-all duration-200 hover:bg-red-50 hover:text-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none disabled:opacity-50"
+                        >
+                            {showDeleteSpinner ? <Spinner /> : <TrashIcon />}
+                        </button>
+                    </div>
+                    {deleteError && (
+                        <p role="alert" className="text-right text-sm text-red-600">
+                            Couldn&apos;t delete. Please try again.
+                        </p>
+                    )}
+                </div>
             </div>
-            {todo.details && <p className="mt-1 pl-7 text-sm text-gray-600">{todo.details}</p>}
-            <button
-                type="button"
-                onClick={() => onSelect(todo)}
-                className="text-navy-700 hover:text-navy-900 mt-2 pl-7 text-sm font-medium"
-            >
-                Details
-            </button>
+            {editing && (
+                <EditTodo
+                    todo={todo}
+                    onSubmit={async (input: TodoInput) => {
+                        const result = await dispatch(editTodo({ id: todo.id, input }));
+                        if (editTodo.fulfilled.match(result)) {
+                            setEditing(false);
+                            return true;
+                        }
+                        dispatch(clearError());
+                        return false;
+                    }}
+                    onCancel={() => setEditing(false)}
+                />
+            )}
+            {addingSubtask && (
+                <AddSubtask
+                    onSubmit={async (input: TodoInput) => {
+                        const result = await dispatch(addTodo({ input, parentId: todo.id }));
+                        if (addTodo.fulfilled.match(result)) {
+                            setAddingSubtask(false);
+                            return true;
+                        }
+                        dispatch(clearError());
+                        return false;
+                    }}
+                    onCancel={() => setAddingSubtask(false)}
+                />
+            )}
             {todo.children.length > 0 && (
                 <ul className="mt-2 ml-2 space-y-2 pt-2 pl-4">
                     {todo.children.map((child) => (
-                        <TodoCard key={child.id} todo={child} nested onSelect={onSelect} />
+                        <TodoCard key={child.id} todo={child} nested />
                     ))}
                 </ul>
             )}
@@ -100,8 +199,6 @@ export default function TodoList() {
     const dispatch = useAppDispatch();
     const { todos, status, error } = useAppSelector((state) => state.todos);
     const [showSkeletons, setShowSkeletons] = useState(false);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [showCreateForm, setShowCreateForm] = useState(false);
 
     // Load the overview list once on mount.
     useEffect(() => {
@@ -128,53 +225,35 @@ export default function TodoList() {
         );
     }
 
-    // Derived from the list, so mutations (which refetch the list) update
-    // the detail view automatically.
-    const selected = selectedId ? findTodo(todos, selectedId) : null;
-
     // A failed initial load has nothing to show; a failed mutation keeps the
     // current view and surfaces the error above it instead.
     if (status === "failed" && todos.length === 0) {
         return <ErrorBanner message={error ?? "Failed to load todos"} onRetry={() => dispatch(loadTodos())} />;
     }
 
-    if (selected) {
-        return (
-            <div className="space-y-3">
-                {status === "failed" && <ErrorBanner message={error ?? "Something went wrong"} onRetry={() => dispatch(loadTodos())} />}
-                <TodoDetail todo={selected} onBack={() => setSelectedId(null)} />
-            </div>
-        );
-    }
-
     return (
         <div className="space-y-3">
-            {status === "failed" && <ErrorBanner message={error ?? "Something went wrong"} onRetry={() => dispatch(loadTodos())} />}
-            <button
-                type="button"
-                onClick={() => setShowCreateForm((open) => !open)}
-                className="bg-navy-900 hover:bg-navy-800 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors"
-            >
-                {showCreateForm ? "Cancel" : "Add todo"}
-            </button>
-            {showCreateForm && (
-                <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-sm">
-                    <TodoForm
-                        submitLabel="Add todo"
-                        onSubmit={(input) => {
-                            dispatch(addTodo({ input }));
-                            setShowCreateForm(false);
-                        }}
-                        onCancel={() => setShowCreateForm(false)}
-                    />
+            <AddTask
+                onSubmit={async (input) => {
+                    const result = await dispatch(addTodo({ input }));
+                    if (addTodo.fulfilled.match(result)) {
+                        return true;
+                    }
+                    dispatch(clearError());
+                    return false;
+                }}
+            />
+            {todos.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 pt-10 text-center">
+                    <span aria-hidden="true" className="text-5xl">
+                        🌱
+                    </span>
+                    <p className="text-stone-500">Nothing in the list yet — add a task above.</p>
                 </div>
-            )}
-            {todos.length === 0 && !showCreateForm ? (
-                <p className="text-stone-500">No todos yet.</p>
             ) : (
                 <ul className="space-y-3">
                     {todos.map((todo) => (
-                        <TodoCard key={todo.id} todo={todo} onSelect={(selectedTodo) => setSelectedId(selectedTodo.id)} />
+                        <TodoCard key={todo.id} todo={todo} />
                     ))}
                 </ul>
             )}
