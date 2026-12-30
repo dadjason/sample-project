@@ -1,8 +1,24 @@
+using SampleProject.Api.Features.Todo;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// In-memory todo store, shared for the lifetime of the process.
+builder.Services.AddSingleton<TodoStore>();
+builder.Services.AddSingleton<Func<DateOnly>>(() => DateOnly.FromDateTime(DateTime.UtcNow));
 
-builder.Services.AddControllers();
+// Allow the Vite dev server (http://localhost:5173) to call the API.
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
+
+// Built-in Minimal API validation: DataAnnotations on request types are
+// enforced before handlers run, returning 400 ProblemDetails on failure.
+builder.Services.AddValidation();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -14,10 +30,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseAuthorization();
+app.UseCors();
 
-app.MapControllers();
+app.MapTodoEndpoints();
 
-app.MapGet("/hello", () => Results.Text("Hello"));
+TodoSeedData.Seed(app.Services.GetRequiredService<TodoStore>(), app.Services.GetRequiredService<Func<DateOnly>>());
 
 app.Run();

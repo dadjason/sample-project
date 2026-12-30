@@ -104,6 +104,28 @@ dotnet watch --project api\SampleProject.Api
 
 > `dotnet run` only builds once at startup, so edits made while it is running are not picked up until you restart it.
 
+### Tests
+
+```powershell
+dotnet test api\SampleProject.Api.Tests
+```
+
+## Todo API
+
+In-memory only — data resets on restart. Sample data is seeded at startup. Todos are top-level items with optional sub-todos (depth capped at 2: a child cannot have children). Completing a parent completes all its children; completing the last open child completes the parent. Deleting a parent deletes its children. `isOverdue` is computed server-side: incomplete and deadline before today.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/todos` | List top-level todos, children nested |
+| `GET` | `/api/todos/{id}` | Get one todo |
+| `POST` | `/api/todos` | Create a top-level todo |
+| `POST` | `/api/todos/{id}/children` | Add a sub-todo (404 if `{id}` is missing or is itself a child) |
+| `PUT` | `/api/todos/{id}` | Update task, deadline, and details |
+| `PATCH` | `/api/todos/{id}/completed` | Set `isCompleted` (cascades as described above) |
+| `DELETE` | `/api/todos/{id}` | Delete a todo (and its children) |
+
+Request bodies use `task` (required, max 500 chars), `deadline` (`yyyy-MM-dd`), and optional `details`. Invalid requests return `400` with a validation problem; unknown ids return `404`.
+
 ### UI (React)
 
 ```powershell
@@ -111,12 +133,13 @@ cd ui
 npm run dev
 ```
 
-## Planned Structure
+## Structure
 
 ```text
 sample-project/
 ├── ui/    # Single React app (features: todo)
-└── api/   # Single C# ASP.NET Core server (Features: Todo)
+└── api/
+    ├── SampleProject.Api/        # ASP.NET Core minimal API
+    │   └── Features/Todo/        # Todo entity, in-memory store, endpoints, DTOs, seed data
+    └── SampleProject.Api.Tests/  # xUnit tests for the Todo store
 ```
-
-> More setup and run instructions will be added as the API and features are built.
