@@ -1,0 +1,16 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+## Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+## OS / editor
+.DS_Store
+Thumbs.db

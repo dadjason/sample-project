@@ -1,0 +1,122 @@
+# Sample Project
+
+A React web app (`ui/`) backed by a C# ASP.NET Core API (`api/`). A To-Do app.
+
+## Environment Setup
+
+Prerequisites: Windows with [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) (App Installer).
+
+### 1. Install the .NET SDK and NVM
+
+Install the latest LTS .NET SDK and NVM for Windows. Do **not** install Node.js directly with winget — NVM manages Node versions.
+
+```powershell
+winget install --id Microsoft.DotNet.SDK.10 -e --accept-source-agreements --accept-package-agreements
+winget install --id AuthorSoftware.NVMWindows -e --accept-source-agreements --accept-package-agreements
+```
+
+Restart the terminal so `nvm` is on the `PATH`.
+
+> If Node.js was previously installed directly with winget, remove it first to avoid a `PATH` conflict:
+>
+> ```powershell
+> winget uninstall --id OpenJS.NodeJS.LTS -e
+> ```
+
+### 2. Install and activate the latest LTS Node.js
+
+```powershell
+nvm install lts
+nvm use lts
+node --version
+npm --version
+```
+
+`lts` currently resolves to Node.js 26 LTS. If tooling issues arise, fall back to Node 24 LTS:
+
+```powershell
+nvm install 24
+nvm use 24
+```
+
+### 3. Scaffold the React + Vite UI
+
+Run from the repo root:
+
+```powershell
+cd C:\git\sample-project
+npm create vite@latest ui -- --template react-compiler-ts --no-eslint --devtools
+cd ui
+npm install
+npm run dev
+```
+
+The `react-compiler-ts` template scaffolds TypeScript + React with React Compiler already enabled. Verify in React DevTools: compiled components show a "Memo ✨" badge.
+
+The scaffold uses Oxlint for linting. Add oxfmt for formatting (create-vite has no flag for it):
+
+```powershell
+npm install -D oxfmt
+```
+
+Then add these scripts to `ui/package.json`:
+
+```json
+"lint": "oxlint",
+"fmt": "oxfmt",
+"fmt:check": "oxfmt --check"
+```
+
+### 4. Install the Oxc VS Code extension
+
+Install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) (`oxc.oxc-vscode`) for Oxlint diagnostics and oxfmt formatting in VS Code. It is recommended for the workspace via `.vscode/extensions.json`, and `.vscode/settings.json` sets it as the default formatter with format on save.
+
+```powershell
+code --install-extension oxc.oxc-vscode
+```
+
+### 5. Install the C# and Tailwind VS Code extensions
+
+```powershell
+code --install-extension ms-dotnettools.csdevkit
+code --install-extension bradlc.vscode-tailwindcss
+```
+
+C# Dev Kit provides C# IntelliSense, project management, and debugging (it installs the base C# extension automatically). The Tailwind CSS extension provides class autocomplete and hover docs; formatting stays with Oxc.
+
+## Running the App
+
+### API (C#)
+
+From the repo root:
+
+```powershell
+dotnet run --project api\SampleProject.Api
+```
+
+The API listens on `http://localhost:5118` (see `api/SampleProject.Api/Properties/launchSettings.json`). OpenAPI docs are available at `http://localhost:5118/openapi/v1.json`.
+
+For development, use watch mode so the API rebuilds and restarts automatically when code changes:
+
+```powershell
+dotnet watch --project api\SampleProject.Api
+```
+
+> `dotnet run` only builds once at startup, so edits made while it is running are not picked up until you restart it.
+
+### UI (React)
+
+```powershell
+cd ui
+npm run dev
+```
+
+## Planned Structure
+
+```text
+sample-project/
+├── ui/    # Single React app (features: todo)
+└── api/   # Single C# ASP.NET Core server (Features: Todo)
+```
+
+> More setup and run instructions will be added as the API and features are built.
