@@ -7,6 +7,7 @@ import Spinner from "../../components/icons/Spinner";
 import TrashIcon from "../../components/icons/TrashIcon";
 import AddSubTodo from "./AddSubTodo";
 import AddTodo from "./AddTodo";
+import AiPrompt from "./AiPrompt";
 import EditTodo from "./EditTodo";
 import type { Todo, TodoInput } from "./todoApi";
 import { addTodo, clearError, editTodo, loadTodos, removeTodo, toggleTodo } from "./todoSlice";
@@ -242,6 +243,7 @@ export default function TodoList() {
                     return false;
                 }}
             />
+            <AiPrompt />
             {todos.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 pt-10 text-center">
                     <span aria-hidden="true" className="text-5xl">

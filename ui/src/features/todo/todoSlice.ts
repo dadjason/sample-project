@@ -38,9 +38,22 @@ export const toggleTodo = createAsyncThunk("todos/toggle", async ({ id, isComple
     return resyncOnNotFound(() => setTodoCompleted(id, isCompleted));
 });
 
-export const addTodo = createAsyncThunk("todos/add", async ({ input, parentId }: { input: TodoInput; parentId?: string }) => {
-    return resyncOnNotFound(() => createTodo(input, parentId));
-});
+export const addTodo = createAsyncThunk(
+    "todos/add",
+    async ({ input, parentId }: { input: TodoInput; parentId?: string }): Promise<{ created: Todo | null; todos: Todo[] }> => {
+        // A 404 means the parent id is stale and nothing was created, so
+        // `created` stays null and callers can tell the add did not land.
+        let created: Todo | null = null;
+        try {
+            created = await createTodo(input, parentId);
+        } catch (error) {
+            if (!(error instanceof NotFoundError)) {
+                throw error;
+            }
+        }
+        return { created, todos: await fetchTodos() };
+    },
+);
 
 export const editTodo = createAsyncThunk("todos/edit", async ({ id, input }: { id: string; input: TodoInput }) => {
     return resyncOnNotFound(() => updateTodo(id, input));
@@ -91,9 +104,9 @@ const todoSlice = createSlice({
                 state.status = "loading";
                 state.error = null;
             })
-            .addCase(addTodo.fulfilled, (state, action: PayloadAction<Todo[]>) => {
+            .addCase(addTodo.fulfilled, (state, action: PayloadAction<{ created: Todo | null; todos: Todo[] }>) => {
                 state.status = "succeeded";
-                state.todos = action.payload;
+                state.todos = action.payload.todos;
             })
             .addCase(addTodo.rejected, (state, action) => {
                 state.status = "failed";

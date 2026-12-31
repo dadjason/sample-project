@@ -76,11 +76,11 @@ describe("setTodoCompleted", () => {
 });
 
 describe("createTodo", () => {
-    it("POSTs to the collection without a parent", async () => {
-        const fetchMock = stubFetch(new Response(null, { status: 201 }));
+    it("POSTs to the collection without a parent and returns the created todo", async () => {
+        const fetchMock = stubFetch(new Response(JSON.stringify(todo), { status: 201 }));
 
         // Act
-        await createTodo(input);
+        const created = await createTodo(input);
 
         // Assert
         expect(fetchMock).toHaveBeenCalledWith("http://localhost:5118/api/todos", {
@@ -88,10 +88,11 @@ describe("createTodo", () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(input),
         });
+        expect(created).toEqual(todo);
     });
 
     it("POSTs to the parent's children endpoint with a parent", async () => {
-        const fetchMock = stubFetch(new Response(null, { status: 201 }));
+        const fetchMock = stubFetch(new Response(JSON.stringify(todo), { status: 201 }));
 
         // Act
         await createTodo(input, "parent-1");

@@ -68,7 +68,7 @@ describe("todos thunks", () => {
     it("addTodo creates then refetches, passing the parent id", async () => {
         const todos = [makeTodo("1")];
         const input = { task: "x", deadline: "2026-12-31", details: null };
-        vi.mocked(createTodo).mockResolvedValue(undefined);
+        vi.mocked(createTodo).mockResolvedValue(makeTodo("1"));
         vi.mocked(fetchTodos).mockResolvedValue(todos);
 
         // Act
@@ -76,7 +76,7 @@ describe("todos thunks", () => {
 
         // Assert
         expect(createTodo).toHaveBeenCalledWith(input, "parent-1");
-        expect(action.payload).toEqual(todos);
+        expect(action.payload).toEqual({ created: makeTodo("1"), todos });
     });
 
     it("editTodo updates then refetches", async () => {
@@ -131,7 +131,7 @@ describe("todos thunks", () => {
 
         // Assert
         expect(action.type).toBe("todos/add/fulfilled");
-        expect(action.payload).toEqual(todos);
+        expect(action.payload).toEqual({ created: null, todos });
     });
 
     it("toggleTodo resyncs with the fresh list when the id is stale (404)", async () => {
@@ -287,7 +287,10 @@ describe("todos reducer", () => {
         const todos = [makeTodo("1")];
 
         // Act
-        const state = reducer(initialState, addTodo.fulfilled(todos, "", { input: { task: "x", deadline: "2026-12-31", details: null } }));
+        const state = reducer(
+            initialState,
+            addTodo.fulfilled({ created: makeTodo("1"), todos }, "", { input: { task: "x", deadline: "2026-12-31", details: null } }),
+        );
 
         // Assert
         expect(state.status).toBe("succeeded");

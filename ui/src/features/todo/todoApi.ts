@@ -56,13 +56,14 @@ export interface TodoInput {
     details: string | null;
 }
 
-export async function createTodo(input: TodoInput, parentId?: string): Promise<void> {
+export async function createTodo(input: TodoInput, parentId?: string): Promise<Todo> {
     const response = await fetch(parentId ? `${API_BASE}/${parentId}/children` : API_BASE, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
     });
     ensureOk(response, "create todo");
+    return response.json();
 }
 
 export async function updateTodo(id: string, input: TodoInput): Promise<void> {

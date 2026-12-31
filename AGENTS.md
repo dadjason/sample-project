@@ -53,6 +53,10 @@ New API features go in their own `Features/<Name>/` folder, following the Todo p
 - Applies to both xUnit (C#) and Vitest (UI) tests.
 - Prefer short yet descriptive names for the value under test (`todo`, `ordered`) over generic ones like `result`.
 
+## Code style
+
+- Use `async`/`await` whenever possible; avoid `.then()`/`.catch()` chains for consistency.
+
 ## Commands
 
 ```powershell

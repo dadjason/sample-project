@@ -90,6 +90,25 @@ npm run dev
 
 The UI (Redux Toolkit, Tailwind CSS) covers the full Todo API: overview list with nested sub-todos, add/edit/delete, drill-in details, mark complete, and overdue highlighting. It runs on `http://localhost:5173` and requires the API running on `http://localhost:5118`.
 
+## AI Assistant
+
+The "Ask AI" card below the add form lets you manage todos by chatting with a small language model that runs entirely in your browser — no server, no API key, and nothing you type leaves the machine.
+
+### First use
+
+1. Click **Download model** to fetch IBM Granite 4.0 Nano (1B, `q4` quantization, ~1.8 GB) through [transformers.js](https://huggingface.co/docs/transformers.js). The files are cached in the browser, so this only happens once.
+2. On later visits, click **Load model** instead. Pick a device — **GPU** (WebGPU), **CPU** (WASM), or **Auto** (fastest supported) — then type a prompt and press Enter or Submit.
+
+The trash can next to "Ask AI" deletes the downloaded model (with confirmation) so you can start over.
+
+### What it can do
+
+The model calls tools that dispatch the same Redux thunks as the UI, so it can list, add, add sub-todos, edit, complete/uncomplete, and delete todos. It also has `get_current_date` and `calculate_date` tools for relative due dates ("tomorrow", "in 7 days"). Tool calls appear as their own small bubbles between responses, and the model verifies that a change actually landed before confirming it.
+
+### A word of caution
+
+This is a demonstration, not a finished feature. The model is a 1B-parameter model running locally, so it is not very smart and does not always work: it can misread a request, pick the wrong todo, or claim something happened when it did not. Treat it as a proof of concept for what can be done with an in-browser model — verify anything important in the list above it.
+
 ## Tests
 
 ### API (C#)
